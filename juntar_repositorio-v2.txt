@@ -1,0 +1,52 @@
+import os
+from pathlib import Path
+
+def juntar_arquivos(diretorio_raiz="editor", arquivo_saida="repositorio_completo.txt", extensoes_ignorar=None, pastas_ignorar=None):
+    if extensoes_ignorar is None:
+        extensoes_ignorar = {".ico", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".woff", ".woff2", ".ttf", ".eot", ".zip", ".exe", ".dll", ".so", ".dylib"}
+    if pastas_ignorar is None:
+        pastas_ignorar = {".git", "node_modules", "target", "dist", "build", "__pycache__", ".venv", "venv"}
+
+    raiz = Path(diretorio_raiz).resolve()
+    pasta_pai = raiz.parent  # Faz o caminho relativo incluir o nome da pasta raiz (ex: editor/backend/src/main.rs)
+    caminho_saida = Path(arquivo_saida).resolve()
+
+    with open(caminho_saida, "w", encoding="utf-8") as saida:
+        for dirpath, dirnames, filenames in os.walk(raiz):
+            dirnames[:] = sorted([d for d in dirnames if d not in pastas_ignorar])
+
+            for filename in sorted(filenames):
+                caminho_completo = Path(dirpath) / filename
+
+                if caminho_completo == caminho_saida:
+                    continue
+
+                if caminho_completo.suffix.lower() in extensoes_ignorar:
+                    continue
+
+                # Gera o caminho exato no estilo: editor/backend/src/main.rs
+                caminho_exibicao = caminho_completo.relative_to(pasta_pai).as_posix()
+
+                try:
+                    with open(caminho_completo, "r", encoding="utf-8") as f:
+                        conteudo = f.read()
+
+                    saida.write(f"{caminho_exibicao}\n\n")
+                    saida.write(conteudo)
+                    if not conteudo.endswith("\n"):
+                        saida.write("\n")
+                    saida.write("\n\n\n")
+                except UnicodeDecodeError:
+                    print(f"Ignorando arquivo binário: {caminho_exibicao}")
+                except Exception as e:
+                    print(f"Erro ao ler {caminho_exibicao}: {e}")
+
+    print(f"Concluído! Arquivo gerado em: {caminho_saida}")
+
+if __name__ == "__main__":
+    # Se a sua pasta se chama 'editor-master' e você quer que apareça 'editor/...',
+    # basta renomear a pasta para 'editor' ou ajustar o nome da pasta raiz.
+    juntar_arquivos(
+        diretorio_raiz="editor",
+        arquivo_saida="repositorio_completo.txt"
+    )
